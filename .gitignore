@@ -1,0 +1,6 @@
+desktop/build*/
+!desktop/build.py
+__pycache__/
+*.pyc
+*.egg-info/
+dist/

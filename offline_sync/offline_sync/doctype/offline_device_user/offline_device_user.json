@@ -1,0 +1,32 @@
+{
+ "doctype": "DocType",
+ "name": "Offline Device User",
+ "module": "Offline Sync",
+ "engine": "InnoDB",
+ "custom": 0,
+ "creation": "2026-12-26 17:00:00",
+ "modified": "2026-12-26 17:00:00",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "field_order": [
+  "user"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "actions": [],
+ "links": [],
+ "states": [],
+ "index_web_pages_for_search": 0,
+ "istable": 1
+}

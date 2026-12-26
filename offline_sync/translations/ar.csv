@@ -1,0 +1,38 @@
+Synced,تمت المزامنة
+{0} need your review,{0} تحتاج مراجعتك
+Update needed,يلزم التحديث
+Device not accepted,الجهاز غير مقبول
+"Connected, syncing",متصل، جارٍ المزامنة
+Sync problem,مشكلة في المزامنة
+{0} waiting,{0} في الانتظار
+"Offline, {0} waiting",غير متصل، {0} في الانتظار
+Offline,أوفلاين
+Last sync: {0},آخر مزامنة: {0}
+"You are offline. You can keep working. {0} saved on this PC, waiting to be sent.",أنت غير متصل بالإنترنت. يمكنك متابعة العمل. محفوظ على هذا الجهاز وفي انتظار الإرسال: {0}
+You are offline. You can keep working. Everything is saved on this PC.,أنت غير متصل بالإنترنت. يمكنك متابعة العمل. كل شيء محفوظ على هذا الجهاز.
+Connection lost. You are now working offline.,انقطع الاتصال. أنت تعمل الآن بدون إنترنت.
+Connected again. Your work is being sent.,عاد الاتصال. جارٍ إرسال عملك.
+Everything is synced,تمت مزامنة كل شيء
+No connection. Your work is saved on this PC.,لا يوجد اتصال. عملك محفوظ على هذا الجهاز.
+Sync is already running,المزامنة تعمل بالفعل
+This is your offline copy,هذه نسختك للعمل بدون إنترنت
+Your work is saved on this PC and sent to the main site whenever there is a connection.,عملك محفوظ على هذا الجهاز ويُرسل إلى الموقع الرئيسي كلما توفر اتصال.
+"{0} waiting to be sent, {1} need attention. Last sync: {2}",{0} في انتظار الإرسال، {1} تحتاج انتباهك. آخر مزامنة: {2}
+never,لم تتم بعد
+Sync Now,مزامنة الآن
+Work without internet,اعمل بدون إنترنت
+"Install the desktop program on your PC. It has everything you use here, keeps working when the connection drops, and syncs by itself when it returns.",ثبّت البرنامج على جهازك. به كل ما تستخدمه هنا، ويستمر في العمل عند انقطاع الاتصال، ويزامن تلقائيًا عند عودته.
+Download for Windows,تحميل لنظام ويندوز
+"Version {0}, {1} MB. Windows 10 or 11, 64-bit. Sign in once with your usual user name and password.",الإصدار {0}، الحجم {1} ميجابايت. ويندوز 10 أو 11، 64 بت. سجّل الدخول مرة واحدة باسم المستخدم وكلمة المرور المعتادين.
+The desktop program has not been uploaded to this site yet.,لم يتم رفع البرنامج على هذا الموقع بعد.
+Offline work is not switched on for this site yet.,لم يتم تفعيل العمل بدون إنترنت على هذا الموقع بعد.
+Device,الجهاز
+Computer,الكمبيوتر
+Last Sync,آخر مزامنة
+Status,الحالة
+Active,نشط
+Disabled,معطل
+Sync,المزامنة
+Sync Activity,سجل المزامنة
+Devices,الأجهزة
+The main site was updated. Download the new version of this program and install it over this one. Your work stays on this PC and is sent afterwards.,تم تحديث الموقع الرئيسي. حمّل النسخة الجديدة من البرنامج وثبّتها فوق الحالية. عملك يبقى على هذا الجهاز ويُرسل بعد ذلك.

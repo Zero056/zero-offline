@@ -1,0 +1,113 @@
+{
+ "doctype": "DocType",
+ "name": "Offline Device",
+ "module": "Offline Sync",
+ "engine": "InnoDB",
+ "custom": 0,
+ "creation": "2026-12-26 17:00:00",
+ "modified": "2026-12-26 17:00:00",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "field_order": [
+  "device_code",
+  "device_number",
+  "device_name",
+  "user",
+  "enabled",
+  "trust_elevated",
+  "last_sync",
+  "token_hash",
+  "app_versions",
+  "users"
+ ],
+ "fields": [
+  {
+   "fieldname": "device_code",
+   "fieldtype": "Data",
+   "label": "Device Code",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "device_number",
+   "fieldtype": "Int",
+   "label": "Device Number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "device_name",
+   "fieldtype": "Data",
+   "label": "Device Name",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "trust_elevated",
+   "fieldtype": "Check",
+   "label": "Accept Actions That Skip Permissions Without Approval",
+   "default": "0"
+  },
+  {
+   "fieldname": "last_sync",
+   "fieldtype": "Datetime",
+   "label": "Last Sync",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "token_hash",
+   "fieldtype": "Data",
+   "label": "Token Hash",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "app_versions",
+   "fieldtype": "Small Text",
+   "label": "App Versions",
+   "read_only": 1
+  },
+  {
+   "fieldname": "users",
+   "fieldtype": "Table",
+   "label": "Other Users Of This Device",
+   "options": "Offline Device User"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "actions": [],
+ "links": [],
+ "states": [],
+ "index_web_pages_for_search": 0,
+ "autoname": "field:device_code",
+ "title_field": "device_name"
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Offline</title>
+<style>
+	:root { --ink: #1c2430; --soft: #5d6877; --line: #cfd6de; --go: #14614f; --bad: #a3271f; }
+	* { box-sizing: border-box; }
+	body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #eef1f3; color: var(--ink); font: 15px/1.6 "Segoe UI", Tahoma, sans-serif; }
+	main { width: min(420px, 92vw); background: #fff; padding: 36px; border-radius: 12px; border: 1px solid var(--line); }
+	h1 { font-size: 21px; margin: 0 0 6px; font-weight: 600; }
+	p { margin: 0 0 20px; color: var(--soft); }
+	label { display: block; margin-bottom: 14px; font-weight: 600; font-size: 13px; }
+	input { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font: inherit; font-weight: 400; border: 1px solid var(--line); border-radius: 8px; }
+	input:focus-visible, button:focus-visible { outline: 2px solid var(--go); outline-offset: 1px; }
+	button { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: var(--go); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+	#error { color: var(--bad); margin: 0 0 14px; }
+	progress { width: 100%; height: 10px; accent-color: var(--go); }
+	[hidden] { display: none !important; }
+</style>
+<main>
+	<form id="login" hidden>
+		<h1>Set up your offline copy</h1>
+		<p>Use the same user name and password as on the site. This is needed once and takes a few minutes.</p>
+		<label>Site address <input id="site" required placeholder="erp.company.com" dir="ltr"></label>
+		<label>User name or email <input id="user" required autocomplete="username" dir="ltr"></label>
+		<label>Password <input id="password" type="password" required autocomplete="current-password" dir="ltr"></label>
+		<div id="error" role="alert" hidden></div>
+		<button>Set Up</button>
+	</form>
+	<div id="wait">
+		<h1 id="step" aria-live="polite">Opening</h1>
+		<p id="hint">Your data stays on this PC, so everything works without internet.</p>
+		<progress id="bar" max="100"></progress>
+	</div>
+</main>
+<script>
+	const $ = (id) => document.getElementById(id);
+	const view = (login) => { $("login").hidden = !login; $("wait").hidden = login; };
+	function askLogin(site) { $("site").value = site.replace(/^https:\/\//, ""); view(true); (site ? $("user") : $("site")).focus(); }
+	function progress(text, value) { view(false); $("step").textContent = text; $("bar").value = value; }
+	function failed(text) { view(true); $("error").textContent = text; $("error").hidden = false; $("password").value = ""; }
+	$("login").addEventListener("submit", (e) => {
+		e.preventDefault(); $("error").hidden = true; progress("Preparing this PC", 2);
+		pywebview.api.start($("site").value, $("user").value, $("password").value);
+	});
+</script>
+</html>

@@ -1,0 +1,71 @@
+{
+ "app": "offline_sync",
+ "charts": [],
+ "content": "[{\"id\": \"offl000001\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"Offline Desktop\", \"col\": 12}}, {\"id\": \"offl000002\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"offl000003\", \"type\": \"card\", \"data\": {\"card_name\": \"Sync\", \"col\": 4}}]",
+ "creation": "2026-12-26 20:00:00",
+ "custom_blocks": [
+  {
+   "custom_block_name": "Offline Desktop",
+   "label": "Offline Desktop"
+  }
+ ],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "laptop",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Offline",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Sync",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Sync Activity",
+   "link_count": 0,
+   "link_to": "Offline Sync Operation",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Devices",
+   "link_count": 0,
+   "link_to": "Offline Device",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-26 20:00:00",
+ "modified_by": "Administrator",
+ "module": "Offline Sync",
+ "name": "Offline",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Offline User"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 2.0,
+ "shortcuts": [],
+ "title": "Offline",
+ "type": "Workspace"
+}
