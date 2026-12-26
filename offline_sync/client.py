@@ -344,21 +344,13 @@ def sync() -> dict:
 		return {"status": "busy"}
 	result = {"pushed": 0, "rejected": 0, "received": 0}
 	try:
-		remote = Remote()
-		for left in reversed(range(5)):
-			try:
-				_fold_corrections()
-				_push(remote, result)
-				_pull(remote, result)
-				_settle(remote, result)
-				_files(remote)
-				break
-			except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
-				# The user saved something at the same moment. Every step may be repeated.
-				frappe.db.rollback()
-				if not left:
-					raise
-				time.sleep(0.5)
+		try:
+			_cycle(result)
+		except UpdateNeeded:
+			frappe.db.rollback()
+			if not _follow_apps():
+				raise
+			_cycle(result)
 		result["status"] = "ok"
 		changes.set_state("last_sync", now())
 	except UpdateNeeded as e:
@@ -376,6 +368,80 @@ def sync() -> dict:
 	changes.set_state("last_result", json.dumps(result))
 	frappe.db.commit()
 	return result
+
+
+def _cycle(result):
+	remote = Remote()
+	for left in reversed(range(5)):
+		try:
+			_fold_corrections()
+			_push(remote, result)
+			_pull(remote, result)
+			_settle(remote, result)
+			_files(remote)
+			return
+		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+			# The user saved something at the same moment. Every step may be repeated.
+			frappe.db.rollback()
+			if not left:
+				raise
+			time.sleep(0.5)
+
+
+def _follow_apps():
+	"""Apps were added to or removed from the main site after this PC was set up.
+
+	False when the program on this PC does not hold the same code, so it has to be updated first.
+	The records of the apps come with the normal change log. Every step may be repeated."""
+	from frappe.installer import update_site_config
+
+	remote = Remote()
+	wanted = remote.call("apps")
+	if dict(wanted) == config.app_versions():
+		return False
+	for app, version in wanted:
+		try:
+			if str(getattr(frappe.get_module(app), "__version__", "")) != version:
+				return False
+		except ImportError:
+			return False
+	apps = [app for app, _version in wanted]
+	if set(apps) - set(config.app_versions()):
+		_create_missing_tables(remote.call("structure"))
+		page = remote.call("snapshot", doctype="Module Def", after=None)
+		while True:
+			_apply([["Module Def", row["name"], row] for row in page["rows"]])
+			if not page["next"]:
+				break
+			page = remote.call("snapshot", doctype="Module Def", after=page["next"])
+	with applying():
+		frappe.db.sql(
+			"UPDATE `tabDefaultValue` SET defvalue = %s WHERE parent = '__global' AND defkey = 'installed_apps'", json.dumps(apps)
+		)
+	frappe.db.commit()
+	update_site_config("offline_apps", apps, validate=False)
+	frappe.local.conf.offline_apps = apps
+	frappe.clear_cache()
+	return True
+
+
+def _create_missing_tables(structure):
+	have = {
+		name.lower()
+		for name in frappe.db.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()", pluck=True)
+	}
+	# Only DocTypes: tables of Frappe itself, such as the number counters, have no DocType record.
+	new = {f"tab{d}" for d in structure["tracked"] if d != "Singles" and not frappe.db.exists("DocType", d)}
+	for statement in structure["tables"]:
+		table = statement.split("`", 2)[1]
+		if table.lower() in have:
+			if table not in new or frappe.db.exists("Offline Sync Operation", {"ref_doctype": table[3:], "status": ("in", OPEN)}):
+				continue
+			frappe.db.sql_ddl(f"DROP TABLE `{table}`")  # left over from an app that was removed before
+		frappe.db.sql_ddl(statement)
+	for sequence in structure["sequences"]:
+		if sequence.lower() not in have:
+			frappe.db.sql_ddl(f"CREATE SEQUENCE `{sequence}` NOCACHE")
 
 
 def _fold_corrections():
@@ -521,6 +587,8 @@ def _protected(keys):
 
 
 def _apply(items):
+	# A DocType can only be read when its module is known.
+	_apply_rows([i for i in items if i[0] == "Module Def"])
 	structure = [i for i in items if i[0] in config.SCHEMA]
 	if structure:
 		_apply_rows(structure)
@@ -532,9 +600,22 @@ def _apply(items):
 			meta = frappe.get_meta(doctype)
 			if not meta.issingle and not meta.is_virtual:
 				frappe.db.updatedb(doctype)
+		_drop_removed([i[1] for i in structure if i[0] == "DocType" and i[2] is None])
 		changes.ensure_triggers()
 		frappe.db.commit()
-	_apply_rows([i for i in items if i[0] not in config.SCHEMA])
+	_apply_rows([i for i in items if i[0] not in (*config.SCHEMA, "Module Def")])
+
+
+def _drop_removed(doctypes):
+	"""A DocType that is gone from the main site takes its table along, unless unsent work needs it."""
+	for doctype in doctypes:
+		if (
+			frappe.db.exists("DocType", doctype)
+			or not frappe.db.table_exists(doctype, cached=False)
+			or frappe.db.exists("Offline Sync Operation", {"ref_doctype": doctype, "status": ("in", OPEN)})
+		):
+			continue
+		frappe.db.sql_ddl(f"DROP TABLE `tab{doctype}`")
 
 
 def _apply_rows(items):

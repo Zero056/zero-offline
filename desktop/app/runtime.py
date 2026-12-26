@@ -29,6 +29,20 @@ def free_port():
 		return s.getsockname()[1]
 
 
+def remove_folder(path):
+	if os.path.isjunction(path):
+		os.rmdir(path)  # only the link, from versions before 0.2.0
+	elif path.exists():
+		shutil.rmtree(path)
+
+
+def link_or_copy(source, target):
+	try:
+		os.link(source, target)
+	except OSError:  # the user's folder is on another drive
+		shutil.copyfile(source, target)
+
+
 class Job:
 	"""Windows closes everything in this group when the program ends, even if it crashes."""
 
@@ -98,24 +112,26 @@ class Runtime:
 		apps = PROGRAM / "bench" / "apps"
 		names = (PROGRAM / "bench" / "apps.txt").read_text().split()
 		(self.sites / "apps.txt").write_text("\n".join(names) + "\n")
-		for name in names:
-			link, target = self.sites / "assets" / name, apps / name / name / "public"
-			if link.exists() or os.path.lexists(link):
-				if os.path.realpath(link) == os.path.realpath(target):
-					continue
-				os.rmdir(link)  # removes only the link
-			if target.exists():
-				import _winapi
-
-				_winapi.CreateJunction(str(target), str(link))
-		locale = self.sites / "assets" / "locale"
-		if (PROGRAM / "bench" / "locale").exists() and not os.path.lexists(locale):
-			import _winapi
-
-			_winapi.CreateJunction(str(PROGRAM / "bench" / "locale"), str(locale))
+		self._assets({name: apps / name / name / "public" for name in names} | {"locale": PROGRAM / "bench" / "locale"})
 		for name in ("assets.json", "assets-rtl.json"):
 			if (PROGRAM / "bench" / name).exists():
 				shutil.copyfile(PROGRAM / "bench" / name, self.sites / "assets" / name)
+
+	def _assets(self, sources):
+		"""Gives the site its own view of the program's scripts, styles and pictures.
+
+		Folder links would be simpler, but Windows refuses to follow them in a program that an
+		installer started (WinError 448). Hard links are ordinary files and take no extra space."""
+		stamp = self.sites / "assets" / "made_from.txt"
+		current = (PROGRAM / "version.json").read_text() + str(PROGRAM)
+		if stamp.exists() and stamp.read_text(encoding="utf-8") == current:
+			return
+		stamp.unlink(missing_ok=True)
+		for name, source in sources.items():
+			remove_folder(self.sites / "assets" / name)
+			if source.exists():
+				shutil.copytree(source, self.sites / "assets" / name, copy_function=link_or_copy)
+		stamp.write_text(current, encoding="utf-8")
 
 	# ------------------------------------------------------------ services
 

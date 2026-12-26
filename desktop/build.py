@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -63,7 +64,7 @@ def main(version, name):
 	apps = STAGE / "bench" / "apps"
 	folders = [a for a in sorted(apps.iterdir()) if a.is_dir()] + [p for p in [apps / "frappe" / "frappe" / "flow" / "harness" / "src"] if p.exists()]
 	(SITE / "bench_apps.pth").write_text("".join("../../../" + f.relative_to(STAGE).as_posix() + "\n" for f in folders))
-	(STAGE / "version.json").write_text(json.dumps({"version": version}))
+	(STAGE / "version.json").write_text(json.dumps({"version": version, "built": int(time.time())}))
 	# Compiled here once, so the first start is quick and the size on disk is final.
 	for folder in (STAGE / "python" / "Lib", STAGE / "bench" / "apps", STAGE / "app"):
 		compileall.compile_dir(folder, quiet=2, workers=os.cpu_count() // 2, invalidation_mode=compileall.py_compile.PycInvalidationMode.UNCHECKED_HASH)

@@ -295,6 +295,13 @@ def download(name: str):
 		return base64.b64encode(f.read()).decode()
 
 
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@device_call
+def apps():
+	"""The apps of this site in order, for a PC that found out its own list is no longer right."""
+	return [[app, version] for app, version in config.app_versions().items()]
+
+
 def _check_versions():
 	"""Different code on both sides could give different results, so sync waits for the update."""
 	theirs = json.loads(frappe.get_request_header("X-Offline-Apps") or "{}")

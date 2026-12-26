@@ -9,6 +9,7 @@ required_apps = ["frappe"]
 before_request = ["offline_sync.patching.apply"]
 before_job = ["offline_sync.patching.apply"]
 after_install = "offline_sync.install.setup"
+after_app_install = "offline_sync.install.after_app_install"
 after_migrate = "offline_sync.install.setup"
 before_uninstall = "offline_sync.install.teardown"
 

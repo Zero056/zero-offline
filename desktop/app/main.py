@@ -139,7 +139,8 @@ def main():
 	address = parser.parse_args().site.strip()
 	logs = runtime.HOME / "program"
 	logs.mkdir(parents=True, exist_ok=True)
-	if sys.stdout is None or not sys.stdout.isatty():
+	# An installer hands over the null device, which claims to be a terminal.
+	if sys.stdout is None or not sys.stdout.isatty() or Path(sys.executable).stem.lower() == "pythonw":
 		sys.stdout = sys.stderr = open(logs / "program.log", "a", encoding="utf-8", buffering=1)
 	title = label(address)
 	if address and already_open(title):

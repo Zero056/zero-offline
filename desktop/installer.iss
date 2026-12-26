@@ -24,6 +24,8 @@ LZMANumBlockThreads=6
 LZMAUseSeparateProcess=yes
 WizardStyle=modern
 CloseApplications=yes
+; Otherwise the program started at the end inherits a block on folder links, also those of the user's own folders.
+RedirectionGuard=no
 
 [InstallDelete]
 ; Old program files go; the user's data lives elsewhere and is never touched.

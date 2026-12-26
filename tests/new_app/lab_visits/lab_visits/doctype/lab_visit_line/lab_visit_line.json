@@ -1,0 +1,28 @@
+{
+ "actions": [],
+ "creation": "2026-12-26 00:00:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-26 00:00:00",
+ "modified_by": "Administrator",
+ "module": "Lab Visits",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "name": "Lab Visit Line",
+ "istable": 1,
+ "permissions": [],
+ "field_order": [
+  "note"
+ ],
+ "fields": [
+  {
+   "fieldname": "note",
+   "fieldtype": "Data",
+   "label": "Note",
+   "in_list_view": 1
+  }
+ ]
+}

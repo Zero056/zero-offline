@@ -74,7 +74,9 @@ def _create_triggers(doctype, existing=()):
 			frappe.db.sql_ddl(statement)
 
 
-def ensure_triggers():
+def ensure_triggers(log_new=False):
+	"""`log_new` also reports the rows a table already holds when it is tracked for the first time,
+	such as records an app brought along while it was installed."""
 	existing = set(
 		frappe.db.sql(
 			"SELECT trigger_name FROM information_schema.triggers WHERE trigger_schema = DATABASE()",
@@ -82,7 +84,10 @@ def ensure_triggers():
 		)
 	)
 	for doctype in [*tracked_doctypes(), "Singles"]:
+		new = _trigger_name(doctype, "INSERT") not in existing
 		_create_triggers(doctype, existing)
+		if new and log_new and doctype != "Singles":
+			frappe.db.sql(f"INSERT INTO `{RAW}` (dt, dn) SELECT %s, name FROM `tab{doctype}`", doctype)
 
 
 def drop_triggers():

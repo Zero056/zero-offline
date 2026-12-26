@@ -14,7 +14,14 @@ def setup():
 	changes.create_tables()
 	# Without a role the app stays passive: no triggers, no patches.
 	if config.role():
-		changes.ensure_triggers()
+		# Until a PC is registered nobody needs a log: every first download is a full copy.
+		changes.ensure_triggers(log_new=config.is_main() and bool(frappe.db.count("Offline Device")))
+
+
+def after_app_install(app_name=None):
+	"""Another app was installed on this site: its tables are synced too."""
+	if config.role() and app_name != "offline_sync":
+		setup()
 
 
 def _workspace_block():
