@@ -6,7 +6,6 @@ r = runtime.Runtime(os.environ.get("OFFLINE_TEST_SITE", "http://127.0.0.1:8102")
 try:
 	r.start_base(); say("database and cache running")
 	if not r.ready:
-		if "--no-shortcut" in sys.argv: runtime.create_shortcuts = lambda a: None
 		seen = set(); r.setup(os.environ.get("OFFLINE_TEST_USER", "cashier@lab.test"), os.environ.get("OFFLINE_TEST_PASSWORD", "Lab-pass-9041!"), lambda s, i, n: s in seen or (seen.add(s), say(s, i, n)))
 		say("local copy built")
 	r.start_services(); say("web answers on", r.web_port)

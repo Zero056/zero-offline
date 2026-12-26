@@ -101,6 +101,7 @@ class Program:
 			if "database" not in self.runtime.processes:
 				self.runtime.start_base()
 			self.runtime.start_services()
+			threading.Thread(target=self.runtime.shortcuts, daemon=True).start()
 		except Exception as e:
 			traceback.print_exc()
 			self.runtime.stop()

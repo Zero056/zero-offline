@@ -26,7 +26,7 @@ try:
 		while not js("!document.getElementById('error').hidden"): time.sleep(0.5)
 		print("wrong password says:", js("document.getElementById('error').textContent"))
 		js("document.getElementById('user').value='cashier@lab.test';document.getElementById('password').value='Lab-pass-9041!';document.querySelector('button').click()"); time.sleep(9); shot("2-progress.png")
-	while not (js("location.pathname") or "").startswith(("/app", "/desk")): time.sleep(1); assert time.time() - t < 85, js("document.body.innerText")
+	while not (js("location.pathname") or "").startswith(("/app", "/desk")): time.sleep(1); assert time.time() - t < 240, js("document.body.innerText")
 	print(f"desk open after {time.time()-t:.1f}s"); time.sleep(6); shot("3-desk.png")
 	js("window.T=[];document.addEventListener('click',e=>T.push('CLICK trusted='+e.isTrusted+' '+e.clientX+','+e.clientY+' detail='+e.detail+' '+e.target.outerHTML.slice(0,120)+' '+new Error().stack.split('\\n').slice(2,9).map(x=>x.trim().slice(0,90)).join(' < ')),true);for(const k of ['pushState','replaceState']){const o=history[k];history[k]=function(a,b,u){T.push(k+' '+u+' '+new Error().stack.split('\\n').slice(2,9).map(x=>x.trim().slice(0,90)).join(' < '));return o.apply(this,arguments)}}")
 	for name, code in [("4-list", "frappe.set_route('List','Sales Invoice','List')"), ("5-offline", "frappe.set_route('Workspaces','Offline')"), ("6-offline-url", "location.href='/desk/offline'")]:

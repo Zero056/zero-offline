@@ -10,6 +10,7 @@ import socket
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 PROGRAM = Path(os.environ.get("OFFLINE_PROGRAM") or Path(__file__).resolve().parent.parent)
@@ -141,8 +142,11 @@ class Runtime:
 			if data.exists():
 				shutil.rmtree(data)  # left over from a first setup that did not finish
 			password = secrets.token_hex(16)
-			result = subprocess.run([str(bin_ / "mariadb-install-db.exe"), f"--datadir={data}", f"--password={password}"],
-				capture_output=True, text=True, creationflags=NO_WINDOW)
+			try:
+				result = subprocess.run([str(bin_ / "mariadb-install-db.exe"), f"--datadir={data}", f"--password={password}"],
+					capture_output=True, text=True, creationflags=NO_WINDOW, timeout=180)
+			except subprocess.TimeoutExpired:
+				raise RuntimeError("The local database could not be created in time. Security software on this PC may be holding the program back.") from None
 			if result.returncode:
 				raise RuntimeError("The local database could not be created: " + (result.stdout + result.stderr)[-500:])
 			(data / "my.ini").unlink(missing_ok=True)
@@ -214,9 +218,9 @@ class Runtime:
 				process.terminate()
 		if process := self.processes.pop("database", None):
 			env = {**os.environ, "MYSQL_PWD": self.settings["db_password"]}
-			subprocess.run([str(PROGRAM / "mariadb" / "bin" / "mariadb-admin.exe"), "--no-defaults", "-uroot", "-h127.0.0.1", f"-P{self.db_port}", "shutdown"],
-				env=env, capture_output=True, creationflags=NO_WINDOW)
 			try:
+				subprocess.run([str(PROGRAM / "mariadb" / "bin" / "mariadb-admin.exe"), "--no-defaults", "-uroot", "-h127.0.0.1", f"-P{self.db_port}", "shutdown"],
+					env=env, capture_output=True, creationflags=NO_WINDOW, timeout=30)
 				process.wait(30)
 			except subprocess.TimeoutExpired:
 				process.terminate()
@@ -243,26 +247,63 @@ class Runtime:
 		frappe.destroy()
 		self.configure()
 		self.save(ready=True, address=self.address)
-		create_shortcuts(self.address)
+
+	def shortcuts(self):
+		"""Once per site. A shortcut the user deleted stays deleted, and trouble here never stops the program."""
+		if self.settings.get("shortcuts"):
+			return
+		try:
+			create_shortcuts(self.address)
+			self.save(shortcuts=True)
+		except Exception:
+			traceback.print_exc()
 
 
 def create_shortcuts(address):
-	"""A desktop and a Start menu shortcut that carry the name of the site."""
+	"""A desktop and a Start menu shortcut that carry the name of the site.
+
+	Made without starting another program: security software may hold a script for as long as it likes."""
+	from ctypes import wintypes
+
 	label = re.sub(r'[<>:"/\\|?*]+', " ", re.sub(r"^https?://", "", address)).strip()
-	quote = lambda text: "'" + str(text).replace("'", "''") + "'"
-	script = f"""
-$shell = New-Object -ComObject WScript.Shell
-foreach ($place in 'Desktop', 'Programs') {{
-  $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath($place)) {quote(label + '.lnk')}))
-  $link.TargetPath = {quote(PROGRAM / 'python' / 'pythonw.exe')}
-  $link.Arguments = {quote(f'"{Path(__file__).with_name("main.py")}" --site "{address}"')}
-  $link.WorkingDirectory = {quote(PROGRAM)}
-  $link.IconLocation = {quote(PROGRAM / 'app' / 'icon.ico')}
-  $link.Description = {quote(label)}
-  $link.Save()
-  Add-Content -Encoding Default -LiteralPath {quote(PROGRAM / 'shortcuts.txt')} -Value $link.FullName
-}}"""
-	result = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True, creationflags=NO_WINDOW)
-	if result.returncode or result.stderr:
-		print("shortcut:", result.stderr[-500:], file=sys.stderr)
+	ole, shell = ctypes.OleDLL("ole32"), ctypes.OleDLL("shell32")
+
+	def guid(text):
+		value = (ctypes.c_byte * 16)()
+		ole.CLSIDFromString(ctypes.c_wchar_p(text), value)
+		return value
+
+	def call(this, index, *args):
+		"""Calls a method of a Windows object by its place in the object's method table."""
+		table = ctypes.cast(this, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+		kinds = [type(a) if isinstance(a, ctypes._SimpleCData) else ctypes.c_void_p for a in args]
+		return ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *kinds)(table[index])(this, *args)
+
+	text = ctypes.c_wchar_p
+	ole.CoInitialize(None)
+	try:
+		for place in (0x10, 0x02):  # the desktop, the programs in the Start menu
+			folder = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
+			shell.SHGetFolderPathW(None, place, None, 0, folder)
+			path = Path(folder.value) / f"{label}.lnk"
+			link, file = ctypes.c_void_p(), ctypes.c_void_p()
+			ole.CoCreateInstance(guid("{00021401-0000-0000-C000-000000000046}"), None, 1, guid("{000214F9-0000-0000-C000-000000000046}"), ctypes.byref(link))
+			try:
+				call(link, 7, text(label))  # SetDescription
+				call(link, 9, text(str(PROGRAM)))  # SetWorkingDirectory
+				call(link, 11, text(f'"{Path(__file__).with_name("main.py")}" --site "{address}"'))  # SetArguments
+				call(link, 17, text(str(PROGRAM / "app" / "icon.ico")), ctypes.c_int(0))  # SetIconLocation
+				call(link, 20, text(str(PROGRAM / "python" / "pythonw.exe")))  # SetPath
+				call(link, 0, guid("{0000010B-0000-0000-C000-000000000046}"), ctypes.byref(file))  # as a file
+				try:
+					call(file, 6, text(str(path)), ctypes.c_int(1))  # Save
+				finally:
+					call(file, 2)
+			finally:
+				call(link, 2)  # Release
+			# The uninstaller removes what is listed here.
+			with open(PROGRAM / "shortcuts.txt", "a", encoding="mbcs", errors="replace") as f:
+				f.write(f"{path}\n")
+	finally:
+		ctypes.windll.ole32.CoUninitialize()
 	return label
