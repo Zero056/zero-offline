@@ -87,8 +87,15 @@ def save(original, doc, args, kwargs, inserting):
 			payload["base_docstatus"] = (before or {}).get("docstatus", 0)
 			if action == "save" and is_empty(payload["diff"]):
 				return result
-		record(op_id, action, doc.doctype, doc.name, payload, ctx.names, elevated=bool(flags))
+		record(op_id, action, doc.doctype, doc.name, payload, _written_names(ctx, doc), elevated=bool(flags))
 	return result
+
+
+def _written_names(ctx, doc):
+	"""Validation may throw rows away and build them again, such as the advances of an invoice.
+	The main site must not give the name of a row that was thrown away to the row that replaced it."""
+	kept = {(row.doctype, row.name) for df in doc.meta.get_table_fields() for row in doc.get(df.fieldname) or []}
+	return [n for n in ctx.names if tuple(n) not in ctx.rows or tuple(n) in kept]
 
 
 def before_write(doc):

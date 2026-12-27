@@ -12,6 +12,7 @@ class Context:
 		self.root = None
 		self.state = None
 		self.names = []  # names given to nested documents, in order
+		self.rows = set()  # those of them that belong to rows of the root document
 		self.queue = {}
 		for doctype, name in names or []:
 			self.queue.setdefault(doctype, []).append(name)

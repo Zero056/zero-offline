@@ -164,13 +164,15 @@ def _set_new_name(original):
 	def wrapper(doc):
 		ctx = current()
 		if ctx and ctx.mode == "replay" and doc is not ctx.root:
-			name = ctx.take_name(doc.doctype)
-			if name and not frappe.db.exists(doc.doctype, name):
-				doc.name = name
-				return
+			while name := ctx.take_name(doc.doctype):
+				if not frappe.db.exists(doc.doctype, name):
+					doc.name = name
+					return
 		original(doc)
-		if ctx and ctx.mode == "capture" and doc is not ctx.root and doc.get("parent_doc") is not ctx.root:
+		if ctx and ctx.mode == "capture" and doc is not ctx.root:
 			ctx.names.append([doc.doctype, doc.name])
+			if getattr(doc, "parent_doc", None) is ctx.root:
+				ctx.rows.add((doc.doctype, doc.name))
 
 	return wrapper
 

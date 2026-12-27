@@ -133,7 +133,10 @@ def _insert(op, payload, ctx, elevated):
 	if data["name"] and not frappe.get_meta(data["doctype"]).issingle:
 		if frappe.db.exists(data["doctype"], data["name"]):
 			return _insert_existing(op, payload, ctx, elevated)
-	doc = frappe.get_doc({k: v for k, v in data.items() if k not in ("creation", "modified", "owner", "modified_by")})
+	left_out = {"creation", "modified", "owner", "modified_by"}
+	if isinstance(data["name"], int):
+		left_out.add("name")  # numbered by the database: apps never see such a name before it is saved
+	doc = frappe.get_doc({k: v for k, v in data.items() if k not in left_out})
 	for later in payload.get("more") or []:  # corrections made on the PC after a rejection
 		merge(doc, later, force=True)
 	ctx.root = doc

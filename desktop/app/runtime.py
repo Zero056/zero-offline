@@ -152,7 +152,10 @@ class Runtime:
 			(data / "my.ini").unlink(missing_ok=True)
 			self.save(db_password=password)
 		self.db_port = free_port()
-		self._start("database", [bin_ / "mariadbd.exe", "--no-defaults", f"--datadir={data}", f"--port={self.db_port}",
+		# A database server clears its temp folder when it starts, so two sites must not share one.
+		temp = self.home / "tmp"
+		temp.mkdir(exist_ok=True)
+		self._start("database", [bin_ / "mariadbd.exe", "--no-defaults", f"--datadir={data}", f"--tmpdir={temp}", f"--port={self.db_port}",
 			"--bind-address=127.0.0.1", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci",
 			"--innodb-snapshot-isolation=0", "--lower-case-table-names=2", "--innodb-buffer-pool-size=256M", "--max-allowed-packet=64M", "--skip-log-bin", "--console"])
 		self._wait(self.db_port, "database", 60)

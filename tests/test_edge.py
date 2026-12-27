@@ -61,4 +61,14 @@ with scenario("Attachment"):
 	on(MAIN, "Administrator"); m = frappe.get_doc("File", f.name); check("file content arrives", m.get_content() in (b"hello", "hello") and CODE in m.file_url, m.file_url)
 
 diff = differences(); check("both databases identical", not diff, diff[:8])
+with scenario("Invoice that picks up an advance payment by itself"):
+	on(MAIN, "Administrator"); company = frappe.get_doc("Company", "Lab Co"); new(doctype="Customer", customer_name="Prepaid", customer_type="Individual")
+	cash = frappe.db.get_value("Account", {"company": "Lab Co", "account_type": "Cash", "is_group": 0}) or company.default_cash_account
+	pay = frappe.get_doc(doctype="Payment Entry", payment_type="Receive", party_type="Customer", party="Prepaid", company="Lab Co", posting_date=nowdate(), paid_from=company.default_receivable_account, paid_to=cash, paid_amount=700, received_amount=700, source_exchange_rate=1, target_exchange_rate=1, reference_no="1", reference_date=nowdate()); pay.insert(); pay.submit(); frappe.db.commit()
+	on(PC); sync(); i = invoice("Prepaid", item="TIRE-1", qty=1, submit=False, allocate_advances_automatically=1)
+	rows = lambda: frappe.db.sql("SELECT name, reference_name, allocated_amount FROM `tabSales Invoice Advance` WHERE parent = %s", i.name)
+	check("advance found offline", len(rows()) == 1 and rows()[0][1] == pay.name, rows())
+	i = frappe.get_doc("Sales Invoice", i.name); i.submit(); frappe.db.commit(); mine = rows(); sync()
+	check("submitted on the main site", {o.status for o in ops(ref_name=i.name)} == {"Synced"}, ops(ref_name=i.name)); after = rows()
+	on(MAIN, "Administrator"); check("one advance row, the same on both sides", len(mine) == 1 and mine == after == rows() and frappe.db.get_value("Payment Entry", pay.name, "unallocated_amount") == 0, (mine, after, rows()))
 finish()

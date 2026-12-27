@@ -13,7 +13,7 @@ Works with Frappe 15 and 16.
     bench --site <site> backup
     bench --site <site> install-app offline_sync
     bench --site <site> execute offline_sync.install.enable_main
-    bench --site <site> execute offline_sync.install.publish_desktop --kwargs "{'path': '<installer.exe>', 'version': '0.2.1'}"
+    bench --site <site> execute offline_sync.install.publish_desktop --kwargs "{'path': '<installer.exe>', 'version': '0.2.2'}"
 
 `enable_main` adds small triggers to the site's tables, so that every change is noticed, direct
 database writes included. Uninstalling the app removes them.
@@ -55,7 +55,7 @@ and Redis in `build/stage/mariadb` and `build/stage/redis`, and Inno Setup in `b
 
     bash prepare.sh build15 <bench path> <python build> <sha256> frappe erpnext <other apps>
     build15/stage/python/python.exe -m pip install -r build15/requirements.txt -c build15/freeze.txt.constraints
-    build15/stage/python/python.exe build.py build15 0.2.1 v15
+    build15/stage/python/python.exe build.py build15 0.2.2 v15
     build/inno/ISCC.exe build15/installer.iss
 
 ## Tests
